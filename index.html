@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LAB para Prontuário</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #0f766e;
+      --primary-hover: #115e59;
+      --danger: #dc2626;
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 28px 16px 60px;
+    }
+
+    header { margin-bottom: 24px; }
+
+    h1 {
+      font-size: 1.45rem;
+      margin: 0;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin: 4px 0 0;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.9rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn:hover { background: #f1f5f9; }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-sm { padding: 6px 12px; font-size: 0.82rem; }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 500;
+      margin-bottom: 6px;
+    }
+
+    textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-family: inherit;
+      resize: vertical;
+      min-height: 70px;
+    }
+
+    .dropzone {
+      border: 2px dashed #cbd5e1;
+      border-radius: var(--radius);
+      padding: 28px 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      background: #f8fafc;
+    }
+
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--primary);
+      background: #f0fdfa;
+    }
+
+    .dropzone strong { display: block; font-size: 0.95rem; margin-bottom: 4px; }
+    .dropzone span { font-size: 0.84rem; color: var(--muted); }
+
+    .previews {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .preview-item {
+      position: relative;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #f1f5f9;
+      aspect-ratio: 1 / 1;
+    }
+
+    .preview-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .remove-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(15, 23, 42, 0.75);
+      color: #fff;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+
+    .output-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    pre {
+      margin: 0;
+      padding: 16px;
+      background: #0f172a;
+      color: #f8fafc;
+      border-radius: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.88rem;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .alert-error {
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      margin-top: 12px;
+      background: #fef2f2;
+      color: var(--danger);
+      border: 1px solid #fecaca;
+    }
+
+    .privacy-note {
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-align: center;
+      margin-top: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>LAB para Prontuário</h1>
+      <p class="subtitle">Cole vários prints de exames e gere a linha única padronizada para evolução.</p>
+    </header>
+
+    <section class="card">
+      <div class="dropzone" id="dropzone">
+        <strong>Clique para selecionar, arraste ou pressione Ctrl + V</strong>
+        <span>Aceita múltiplos prints de exames (PNG, JPG, WEBP)</span>
+        <input type="file" id="fileInput" accept="image/*" multiple hidden />
+      </div>
+
+      <div class="previews" id="previews"></div>
+
+      <div style="margin-top: 16px;">
+        <label for="extraText">Texto adicional ou laudo colado (opcional)</label>
+        <textarea id="extraText" placeholder="Se preferir, cole aqui resultados em texto junto com os prints..."></textarea>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-sm" id="clearBtn" type="button">Limpar tudo</button>
+        <button class="btn btn-primary" id="generateBtn" type="button">Gerar resumo LAB</button>
+      </div>
+
+      <div id="errorBox" class="alert-error" style="display: none;"></div>
+    </section>
+
+    <section class="card" id="resultCard" style="display: none;">
+      <div class="output-header">
+        <strong style="font-size: 0.95rem;">Resultado padronizado</strong>
+        <button class="btn btn-sm" id="copyBtn" type="button">Copiar</button>
+      </div>
+      <pre id="outputCode"></pre>
+    </section>
+
+    <p class="privacy-note">
+      Evite incluir nome completo, CPF ou dados identificáveis do paciente nos prints.
+    </p>
+  </div>
+
+  <script>
+    const APPS_SCRIPT_URL = "COLE_AQUI_A_URL_DO_APPS_SCRIPT";
+
+    const state = { images: [] };
+
+    const dropzone = document.getElementById("dropzone");
+    const fileInput = document.getElementById("fileInput");
+    const previews = document.getElementById("previews");
+    const extraText = document.getElementById("extraText");
+    const clearBtn = document.getElementById("clearBtn");
+    const generateBtn = document.getElementById("generateBtn");
+    const errorBox = document.getElementById("errorBox");
+    const resultCard = document.getElementById("resultCard");
+    const outputCode = document.getElementById("outputCode");
+    const copyBtn = document.getElementById("copyBtn");
+
+    function addFiles(files) {
+      Array.from(files).forEach((file) => {
+        if (!file.type.startsWith("image/")) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const dataUrl = e.target.result;
+          state.images.push({
+            id: crypto.randomUUID(),
+            mimeType: file.type,
+            base64: dataUrl.split(",")[1],
+            dataUrl
+          });
+          renderPreviews();
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function renderPreviews() {
+      previews.innerHTML = "";
+      state.images.forEach((img) => {
+        const div = document.createElement("div");
+        div.className = "preview-item";
+        div.innerHTML = `
+          <img src="${img.dataUrl}" alt="Print de exame" />
+          <button class="remove-btn" type="button" title="Remover">&times;</button>
+        `;
+        div.querySelector(".remove-btn").addEventListener("click", () => {
+          state.images = state.images.filter((i) => i.id !== img.id);
+          renderPreviews();
+        });
+        previews.appendChild(div);
+      });
+    }
+
+    dropzone.addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", (e) => {
+      addFiles(e.target.files);
+      fileInput.value = "";
+    });
+
+    dropzone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropzone.classList.add("dragover");
+    });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      addFiles(e.dataTransfer.files);
+    });
+
+    window.addEventListener("paste", (e) => {
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      const imageFiles = [];
+      for (const item of items) {
+        if (item.type.startsWith("image/")) {
+          const file = item.getAsFile();
+          if (file) imageFiles.push(file);
+        }
+      }
+      if (imageFiles.length > 0) {
+        e.preventDefault();
+        addFiles(imageFiles);
+      }
+    });
+
+    clearBtn.addEventListener("click", () => {
+      state.images = [];
+      extraText.value = "";
+      renderPreviews();
+      resultCard.style.display = "none";
+      errorBox.style.display = "none";
+    });
+
+    function cleanCodeblock(text) {
+      const match = text.match(/```(?:txt)?\s*([\s\S]*?)```/i);
+      return (match ? match[1] : text).trim();
+    }
+
+    generateBtn.addEventListener("click", async () => {
+      errorBox.style.display = "none";
+
+      if (state.images.length === 0 && !extraText.value.trim()) {
+        errorBox.textContent = "Adicione pelo menos um print ou cole o texto de um exame.";
+        errorBox.style.display = "block";
+        return;
+      }
+
+      generateBtn.disabled = true;
+      generateBtn.textContent = "Processando...";
+
+      try {
+        const response = await fetch(APPS_SCRIPT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            extraText: extraText.value,
+            images: state.images.map(({ mimeType, base64 }) => ({ mimeType, base64 }))
+          })
+        });
+
+        const data = await response.json();
+        if (data.error) throw new Error(data.error);
+        if (!data.text) throw new Error("Não foi possível extrair os exames.");
+
+        outputCode.textContent = cleanCodeblock(data.text);
+        resultCard.style.display = "block";
+      } catch (err) {
+        errorBox.textContent = "Erro ao processar: " + err.message;
+        errorBox.style.display = "block";
+      } finally {
+        generateBtn.disabled = false;
+        generateBtn.textContent = "Gerar resumo LAB";
+      }
+    });
+
+    copyBtn.addEventListener("click", async () => {
+      await navigator.clipboard.writeText(outputCode.textContent);
+      copyBtn.textContent = "Copiado!";
+      setTimeout(() => (copyBtn.textContent = "Copiar"), 1800);
+    });
+  </script>
+</body>
+</html>
