@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LAB para Prontuário</title>
+  <title>Exames para Prontuário</title>
   <style>
     :root {
       --bg: #f8fafc;
@@ -33,7 +33,7 @@
       padding: 28px 16px 60px;
     }
 
-    header { margin-bottom: 24px; }
+    header { margin-bottom: 20px; }
 
     h1 {
       font-size: 1.45rem;
@@ -46,6 +46,35 @@
       font-size: 0.9rem;
       color: var(--muted);
       margin: 4px 0 0;
+    }
+
+    /* Seletor de Modo (LAB / ECO) */
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background: #e2e8f0;
+      padding: 4px;
+      border-radius: 10px;
+      margin-bottom: 16px;
+    }
+
+    .mode-tab {
+      border: none;
+      background: transparent;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .mode-tab.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
     }
 
     .card {
@@ -205,22 +234,27 @@
 <body>
   <div class="container">
     <header>
-      <h1>LAB para Prontuário</h1>
-      <p class="subtitle">Cole vários prints de exames e gere a linha única padronizada para evolução.</p>
+      <h1>Exames para Prontuário</h1>
+      <p class="subtitle">Cole prints ou texto de exames e gere o resumo padronizado para evolução.</p>
     </header>
+
+    <div class="mode-tabs" role="tablist">
+      <button class="mode-tab active" data-mode="lab" type="button">Laboratoriais (LAB)</button>
+      <button class="mode-tab" data-mode="eco" type="button">Ecocardiograma (ECO)</button>
+    </div>
 
     <section class="card">
       <div class="dropzone" id="dropzone">
         <strong>Clique para selecionar, arraste ou pressione Ctrl + V</strong>
-        <span>Aceita múltiplos prints de exames (PNG, JPG, WEBP)</span>
+        <span id="dropzoneHint">Aceita múltiplos prints de exames laboratoriais (PNG, JPG, WEBP)</span>
         <input type="file" id="fileInput" accept="image/*" multiple hidden />
       </div>
 
       <div class="previews" id="previews"></div>
 
       <div style="margin-top: 16px;">
-        <label for="extraText">Texto adicional ou laudo colado (opcional)</label>
-        <textarea id="extraText" placeholder="Se preferir, cole aqui resultados em texto junto com os prints..."></textarea>
+        <label for="extraText">Texto do laudo colado (opcional)</label>
+        <textarea id="extraText" placeholder="Cole aqui o laudo em texto, se preferir..."></textarea>
       </div>
 
       <div class="actions">
@@ -245,11 +279,16 @@
   </div>
 
   <script>
-    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz2uQrfLsUstoUkJdyFpsSWShj4RldnAwufTscJFKl8pe7JlKpyLBqfwMjXI1P-F9Eydg/exec";
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/library/d/13t0u4x980KWjDWmKYJUo0Zcqtiiw_5-7NDN7Jz3UZDwYPRWCrdXaxbVu/1";
 
-    const state = { images: [] };
+    const state = {
+      mode: "lab",
+      images: []
+    };
 
+    const modeTabs = document.querySelectorAll(".mode-tab");
     const dropzone = document.getElementById("dropzone");
+    const dropzoneHint = document.getElementById("dropzoneHint");
     const fileInput = document.getElementById("fileInput");
     const previews = document.getElementById("previews");
     const extraText = document.getElementById("extraText");
@@ -259,6 +298,23 @@
     const resultCard = document.getElementById("resultCard");
     const outputCode = document.getElementById("outputCode");
     const copyBtn = document.getElementById("copyBtn");
+
+    modeTabs.forEach((tab) => {
+      tab.addEventListener("click", () => {
+        modeTabs.forEach((t) => t.classList.remove("active"));
+        tab.classList.add("active");
+        state.mode = tab.dataset.mode;
+
+        if (state.mode === "eco") {
+          dropzoneHint.textContent = "Aceita prints do laudo de ecocardiograma (PNG, JPG, WEBP)";
+          generateBtn.textContent = "Gerar resumo ECO";
+        } else {
+          dropzoneHint.textContent = "Aceita múltiplos prints de exames laboratoriais (PNG, JPG, WEBP)";
+          generateBtn.textContent = "Gerar resumo LAB";
+        }
+        errorBox.style.display = "none";
+      });
+    });
 
     function addFiles(files) {
       Array.from(files).forEach((file) => {
@@ -345,7 +401,7 @@
       errorBox.style.display = "none";
 
       if (state.images.length === 0 && !extraText.value.trim()) {
-        errorBox.textContent = "Adicione pelo menos um print ou cole o texto de um exame.";
+        errorBox.textContent = "Adicione pelo menos um print ou cole o texto do exame.";
         errorBox.style.display = "block";
         return;
       }
@@ -358,6 +414,7 @@
           method: "POST",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify({
+            mode: state.mode,
             extraText: extraText.value,
             images: state.images.map(({ mimeType, base64 }) => ({ mimeType, base64 }))
           })
@@ -365,7 +422,7 @@
 
         const data = await response.json();
         if (data.error) throw new Error(data.error);
-        if (!data.text) throw new Error("Não foi possível extrair os exames.");
+        if (!data.text) throw new Error("Não foi possível extrair os dados do exame.");
 
         outputCode.textContent = cleanCodeblock(data.text);
         resultCard.style.display = "block";
@@ -374,7 +431,7 @@
         errorBox.style.display = "block";
       } finally {
         generateBtn.disabled = false;
-        generateBtn.textContent = "Gerar resumo LAB";
+        generateBtn.textContent = state.mode === "eco" ? "Gerar resumo ECO" : "Gerar resumo LAB";
       }
     });
 
